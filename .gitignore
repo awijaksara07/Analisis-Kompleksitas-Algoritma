@@ -1,0 +1,7 @@
+# Ignore semua file & folder
+*
+
+# Kecualikan .gitignore dan index.html di root
+!.gitignore
+!index.html
+!README.MD

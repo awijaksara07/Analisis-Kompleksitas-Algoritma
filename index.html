@@ -1,0 +1,1532 @@
+<!doctype html>
+<html lang="id" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Analisis Kompleksitas Algoritma — Fast Exponentiation & Doubling Time
+    </title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // Konfigurasi font di Tailwind CSS
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              mono: ["JetBrains Mono", "monospace"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f8fafc;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-slate-50 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900"
+  >
+    <header
+      class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm"
+    >
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-mono font-bold text-xs shadow-md shadow-indigo-200 shrink-0"
+          >
+            O(log n)
+          </div>
+          <div>
+            <span
+              class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600"
+              >Tugas Besar Analisis Kompleksitas Algoritma</span
+            >
+            <h1
+              class="text-base sm:text-lg font-bold text-slate-900 leading-tight"
+            >
+              Perpangkatan Cepat (<span class="italic">Fast Exponentiation</span
+              >) — Studi Kasus Kependudukan BPS
+            </h1>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span
+            class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200"
+          >
+            Dataset: BPS 2020–2024
+          </span>
+          <span
+            class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium border border-indigo-200"
+          >
+            Iteratif vs Rekursif vs Naif
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <section
+        class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white rounded-2xl p-6 sm:p-8 shadow-lg shadow-indigo-100 relative overflow-hidden"
+      >
+        <div
+          class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center relative z-10"
+        >
+          <div class="lg:col-span-2 space-y-3">
+            <div
+              class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-indigo-100 text-xs font-medium border border-white/20"
+            >
+              <span>Domain Publik / Pemerintah</span>
+              <span>•</span>
+              <span>Model Proyeksi Eksponensial</span>
+            </div>
+            <h2
+              class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white"
+            >
+              Estimasi Waktu Penggandaan (<span class="text-amber-300"
+                >Doubling Time</span
+              >) Populasi Wilayah
+            </h2>
+            <p class="text-indigo-100/95 text-sm sm:text-base leading-relaxed">
+              Aplikasi ini menganalisis efisiensi algoritma
+              <strong class="text-white">Fast Exponentiation</strong> pendekatan
+              <strong class="text-emerald-300">Iteratif</strong> dan
+              <strong class="text-amber-300">Rekursif</strong> (serta pembanding
+              <strong class="text-rose-300">Perpangkatan Naif</strong>) dalam
+              menghitung faktor pertumbuhan eksponensial penduduk serta
+              menentukan waktu penggandaan populasi berdasarkan data rata-rata
+              laju pertumbuhan penduduk Badan Pusat Statistik (BPS) periode
+              2020–2024.
+            </p>
+          </div>
+          <div
+            class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-5 space-y-3"
+          >
+            <div
+              class="text-xs font-semibold uppercase tracking-wider text-indigo-200"
+            >
+              Model Matematis
+            </div>
+            <div
+              class="font-mono text-sm sm:text-base bg-slate-950/50 p-3 rounded-lg border border-white/15 text-center text-white"
+            >
+              P<sub>t</sub> = P<sub>0</sub> × (1 + r)<sup>n</sup>
+            </div>
+            <div class="text-xs text-indigo-100 space-y-1">
+              <p>
+                • <strong>Syarat Doubling Time:</strong> (1 + r)<sup>n</sup> ≥ 2
+              </p>
+              <p>• <strong>Basis Pangkat:</strong> b = (1 + r)</p>
+              <p>
+                • <strong>Kompleksitas:</strong> Θ(log<sub>2</sub> n) perkalian
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div
+          class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5"
+        >
+          <div class="border-b border-slate-100 pb-3">
+            <h3 class="text-lg font-bold text-slate-900">
+              1. Konfigurasi Data & Algoritma
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Pilih preset provinsi BPS 2020–2024, metode algoritma, dan variasi
+              input size (n).
+            </p>
+          </div>
+
+          <div class="space-y-2">
+            <label
+              for="provinceSelect"
+              class="block text-sm font-semibold text-slate-700"
+            >
+              Wilayah Studi Kasus (Data BPS 2020–2024)
+            </label>
+            <select
+              id="provinceSelect"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition"
+            >
+              <option value="0.65" data-name="DI Yogyakarta" data-pop="3759500">
+                DI Yogyakarta — Laju: 0,65% / tahun (Pertumbuhan Rendah)
+              </option>
+              <option
+                value="0.80"
+                data-name="Sulawesi Utara"
+                data-pop="2701800"
+              >
+                Sulawesi Utara — Laju: 0,80% / tahun (Pertumbuhan Rendah-Sedang)
+              </option>
+              <option
+                value="1.13"
+                data-name="Sulawesi Selatan"
+                data-pop="9463400"
+                selected
+              >
+                Sulawesi Selatan — Laju: 1,13% / tahun (Pertumbuhan Sedang)
+              </option>
+              <option
+                value="1.40"
+                data-name="Sumatera Utara"
+                data-pop="15588500"
+              >
+                Sumatera Utara — Laju: 1,40% / tahun (Pertumbuhan Cukup Tinggi)
+              </option>
+              <option value="1.54" data-name="Papua Tengah" data-pop="1472900">
+                Papua Tengah — Laju: 1,54% / tahun (Pertumbuhan Tinggi)
+              </option>
+              <option
+                value="custom"
+                data-name="Input Manual"
+                data-pop="1000000"
+              >
+                Input Laju Pertumbuhan Manual...
+              </option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label
+                for="growthRateInput"
+                class="block text-xs font-semibold text-slate-700"
+              >
+                Laju Pertumbuhan r (% / tahun)
+              </label>
+              <input
+                type="number"
+                id="growthRateInput"
+                step="0.01"
+                min="0.0001"
+                max="50"
+                value="1.13"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-mono text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+              />
+            </div>
+            <div class="space-y-1.5">
+              <label
+                for="initialPopInput"
+                class="block text-xs font-semibold text-slate-700"
+              >
+                Populasi Awal P<sub>0</sub> (Opsional)
+              </label>
+              <input
+                type="number"
+                id="initialPopInput"
+                step="1000"
+                min="1"
+                value="9463400"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-mono text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <label class="block text-sm font-semibold text-slate-700">
+              Metode Algoritma yang Dijalankan
+            </label>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="cursor-pointer">
+                <input
+                  type="radio"
+                  name="algoMode"
+                  value="iterative"
+                  class="peer sr-only"
+                />
+                <div
+                  class="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-center text-xs font-semibold text-slate-600 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-800 transition"
+                >
+                  Iteratif<br /><span class="font-mono text-[11px] font-normal"
+                    >O(log n)</span
+                  >
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input
+                  type="radio"
+                  name="algoMode"
+                  value="recursive"
+                  class="peer sr-only"
+                />
+                <div
+                  class="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-center text-xs font-semibold text-slate-600 peer-checked:border-amber-600 peer-checked:bg-amber-50 peer-checked:text-amber-800 transition"
+                >
+                  Rekursif<br /><span class="font-mono text-[11px] font-normal"
+                    >O(log n)</span
+                  >
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input
+                  type="radio"
+                  name="algoMode"
+                  value="both"
+                  checked
+                  class="peer sr-only"
+                />
+                <div
+                  class="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-center text-xs font-semibold text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-800 transition"
+                >
+                  Keduanya<br /><span class="font-mono text-[11px] font-normal"
+                    >Komparasi</span
+                  >
+                </div>
+              </label>
+            </div>
+
+            <div
+              class="rounded-xl bg-slate-50 border border-slate-200/90 p-3 mt-1"
+            >
+              <label
+                class="flex items-start gap-2.5 cursor-pointer select-none"
+              >
+                <input
+                  type="checkbox"
+                  id="includeNaiveCheck"
+                  class="mt-0.5 w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                />
+                <div class="text-xs leading-relaxed">
+                  <span class="text-slate-800 font-medium">
+                    Sertakan pembanding
+                    <strong class="text-rose-600"
+                      >Perpangkatan Naif O(n)</strong
+                    >
+                    (opsional, maks n ≤ 50.000)
+                  </span>
+                  <p class="text-[11px] text-slate-500 mt-0.5">
+                    Nonaktifkan opsi ini untuk melihat kurva Iteratif vs
+                    Rekursif lebih jelas pada skala linear.
+                  </p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label
+                for="inputSizesField"
+                class="block text-sm font-semibold text-slate-700"
+              >
+                Daftar Variasi Input Size (n tahun)
+              </label>
+              <select
+                id="presetSizesSelect"
+                class="text-xs rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-slate-600 focus:outline-none focus:border-indigo-500"
+              >
+                <option
+                  value="1, 10, 50, 100, 500, 1000, 5000, 10000, 50000, 100000"
+                  selected
+                >
+                  Standar (1 s/d 100.000)
+                </option>
+                <option value="1, 5, 10, 20, 40, 60, 80, 100, 120, 150">
+                  Rentang Doubling Time (1 s/d 150)
+                </option>
+                <option value="1023, 1024, 16383, 16384">
+                  Best & Worst Case (1023–16384)
+                </option>
+                <option value="10, 100, 1000, 10000, 100000, 1000000, 10000000">
+                  Skala Ekstrem (10 s/d 10.000.000)
+                </option>
+              </select>
+            </div>
+            <input
+              type="text"
+              id="inputSizesField"
+              value="1, 10, 50, 100, 500, 1000, 5000, 10000, 50000, 100000"
+              placeholder="Contoh: 1, 10, 100, 1000, 10000"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-mono text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+            />
+            <p class="text-[11px] text-slate-500">
+              Pisahkan dengan tanda koma. Setiap titik ukuran masukan diuji
+              berulang agar waktu presisi terukur.
+            </p>
+          </div>
+
+          <div class="space-y-1.5">
+            <label
+              for="iterationsSelect"
+              class="block text-xs font-semibold text-slate-700"
+            >
+              Intensitas Pengulangan Pengukuran (Presisi Timer)
+            </label>
+            <select
+              id="iterationsSelect"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="5000">
+                5.000× eksekusi per titik uji (Cepat)
+              </option>
+              <option value="20000" selected>
+                20.000× eksekusi per titik uji (Direkomendasikan — Grafik
+                Stabil)
+              </option>
+              <option value="50000">
+                50.000× eksekusi per titik uji (Sangat Presisi)
+              </option>
+            </select>
+          </div>
+
+          <div
+            id="alertBox"
+            class="hidden rounded-xl p-3 text-xs font-medium border"
+          ></div>
+
+          <button
+            id="runBenchmarkBtn"
+            class="w-full py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M5 3l14 9-14 9V3z"
+              />
+            </svg>
+            <span>Hitung Doubling Time & Jalankan Analisis</span>
+          </button>
+        </div>
+
+        <div class="lg:col-span-7 space-y-6">
+          <div
+            class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5"
+          >
+            <div
+              class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3"
+            >
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">
+                  2. Hasil Analisis Doubling Time Wilayah
+                </h3>
+                <p class="text-xs text-slate-500">
+                  Pencarian nilai tahun terkecil (n) di mana faktor pertumbuhan
+                  (1 + r)<sup>n</sup> ≥ 2,0
+                </p>
+              </div>
+              <span
+                id="selectedRegionBadge"
+                class="self-start sm:self-auto px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-200"
+              >
+                Sulawesi Selatan (1,13%)
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div
+                class="rounded-xl bg-slate-50 border border-slate-200/80 p-4"
+              >
+                <div class="text-xs font-medium text-slate-500">
+                  Waktu Penggandaan
+                </div>
+                <div
+                  id="metricDoublingYears"
+                  class="text-2xl font-extrabold text-indigo-600 mt-1"
+                >
+                  62 Tahun
+                </div>
+                <div
+                  id="metricGrowthFactor"
+                  class="text-[11px] font-mono text-slate-500 mt-1"
+                >
+                  (1+r)^62 = 2.0069
+                </div>
+              </div>
+
+              <div
+                class="rounded-xl bg-slate-50 border border-slate-200/80 p-4"
+              >
+                <div class="text-xs font-medium text-slate-500">
+                  Proyeksi Populasi (2× P<sub>0</sub>)
+                </div>
+                <div
+                  id="metricDoubledPop"
+                  class="text-xl font-extrabold text-slate-900 mt-1"
+                >
+                  18.926.800
+                </div>
+                <div
+                  id="metricInitialPopLabel"
+                  class="text-[11px] text-slate-500 mt-1"
+                >
+                  Awal: 9.463.400 jiwa
+                </div>
+              </div>
+
+              <div
+                class="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-4"
+              >
+                <div class="text-xs font-semibold text-emerald-800">
+                  Waktu Pencarian Iteratif
+                </div>
+                <div
+                  id="metricIterSearchTime"
+                  class="text-xl font-extrabold text-emerald-700 font-mono mt-1"
+                >
+                  0.000 ms
+                </div>
+                <div class="text-[11px] text-emerald-700/80 mt-1">
+                  Memori: O(1) konstan
+                </div>
+              </div>
+
+              <div
+                class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-4"
+              >
+                <div class="text-xs font-semibold text-amber-800">
+                  Waktu Pencarian Rekursif
+                </div>
+                <div
+                  id="metricRecSearchTime"
+                  class="text-xl font-extrabold text-amber-700 font-mono mt-1"
+                >
+                  0.000 ms
+                </div>
+                <div class="text-[11px] text-amber-700/80 mt-1">
+                  Memori: O(log n) stack
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <h4
+                  class="text-xs font-bold uppercase tracking-wider text-slate-500"
+                >
+                  Perbandingan Doubling Time 5 Provinsi Dataset BPS (2020–2024)
+                </h4>
+                <span class="text-[11px] text-slate-400"
+                  >Klik baris untuk memuat data</span
+                >
+              </div>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left text-xs">
+                  <thead
+                    class="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200"
+                  >
+                    <tr>
+                      <th class="py-2.5 px-3">Provinsi</th>
+                      <th class="py-2.5 px-3">Laju (r)</th>
+                      <th class="py-2.5 px-3">Basis (1+r)</th>
+                      <th class="py-2.5 px-3">Doubling Time</th>
+                      <th class="py-2.5 px-3">Faktor (1+r)<sup>n</sup></th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="bpsSummaryBody"
+                    class="divide-y divide-slate-100 bg-white"
+                  ></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4"
+          >
+            <div
+              class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+            >
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">
+                  3. Visualisasi Grafik Perbandingan Running Time
+                </h3>
+                <p class="text-xs text-slate-500">
+                  Sumbu X = Ukuran Masukan (n) • Sumbu Y = Waktu Eksekusi Batch
+                  (milidetik)
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  id="toggleScaleBtn"
+                  class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition cursor-pointer"
+                >
+                  Skala Sumbu Y: Linear
+                </button>
+                <button
+                  id="exportPngBtn"
+                  class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-semibold text-indigo-700 transition flex items-center gap-1.5 cursor-pointer"
+                >
+                  <svg
+                    class="w-3.5 h-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"
+                    />
+                  </svg>
+                  <span>Ekspor PNG HD</span>
+                </button>
+              </div>
+            </div>
+            <div
+              class="relative w-full h-72 sm:h-80 bg-white rounded-xl p-2 border border-slate-100"
+            >
+              <canvas id="runtimeChart"></canvas>
+            </div>
+            <div
+              id="analysisInsightBox"
+              class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3.5 text-xs text-slate-700 leading-relaxed"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4"
+      >
+        <div
+          class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4"
+        >
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">
+              4. Tabel Perbandingan Running Time & Operasi
+            </h3>
+            <p class="text-xs text-slate-500">
+              Menampilkan perbandingan waktu eksekusi pada setiap variasi input
+              size (n), jumlah langkah perkalian, dan nilai faktor pertumbuhan
+              (1+r)<sup>n</sup>.
+            </p>
+          </div>
+          <button
+            id="exportCsvBtn"
+            class="self-start sm:self-auto px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center gap-2 cursor-pointer"
+          >
+            <svg
+              class="w-3.5 h-3.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"
+              />
+            </svg>
+            <span>Unduh Tabel (CSV)</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead
+              class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200"
+            >
+              <tr>
+                <th class="py-3 px-4">Input Size (n)</th>
+                <th class="py-3 px-4">Langkah O(log<sub>2</sub> n)</th>
+                <th class="py-3 px-4">Faktor Pertumbuhan (1+r)<sup>n</sup></th>
+                <th class="py-3 px-4 text-emerald-800 bg-emerald-50/70">
+                  Iteratif (ms)
+                </th>
+                <th class="py-3 px-4 text-amber-800 bg-amber-50/70">
+                  Rekursif (ms)
+                </th>
+                <th
+                  id="naiveColHeader"
+                  class="py-3 px-4 text-rose-800 bg-rose-50/70 hidden"
+                >
+                  Naif O(n) (ms)
+                </th>
+                <th class="py-3 px-4">Rasio (Rekursif / Iteratif)</th>
+              </tr>
+            </thead>
+            <tbody
+              id="benchmarkTableBody"
+              class="divide-y divide-slate-100 font-mono text-xs bg-white"
+            ></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section
+        class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6"
+      >
+        <div class="border-b border-slate-100 pb-3">
+          <h3 class="text-lg font-bold text-slate-900">
+            5. Implementasi Kode & Analisis Kompleksitas Asimtotik
+          </h3>
+          <p class="text-xs text-slate-500">
+            Dokumentasi algoritma Fast Exponentiation Iteratif, Rekursif, dan
+            pembanding Perpangkatan Naif yang digunakan pada aplikasi ini untuk
+            bahan laporan.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div
+            class="rounded-xl border border-emerald-200 bg-slate-950 text-slate-100 overflow-hidden"
+          >
+            <div
+              class="bg-emerald-900/50 border-b border-emerald-800/60 px-4 py-2.5 flex items-center justify-between gap-2"
+            >
+              <span class="text-xs font-bold text-emerald-300"
+                >Fast Exp — Iteratif</span
+              >
+              <span
+                class="font-mono text-[11px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60"
+                >O(log n) | O(1)</span
+              >
+            </div>
+            <pre
+              class="p-4 text-xs font-mono leading-relaxed overflow-x-auto text-slate-200"
+            ><code>function fastExpIterative(base, n) {
+    let result = 1.0;
+    let currentBase = base;
+    let exp = n;
+
+    while (exp &gt; 0) {
+        if ((exp &amp; 1) === 1) {
+            result *= currentBase;
+        }
+        currentBase *= currentBase;
+        exp = Math.floor(exp / 2);
+    }
+    return result;
+}</code></pre>
+          </div>
+
+          <div
+            class="rounded-xl border border-amber-200 bg-slate-950 text-slate-100 overflow-hidden"
+          >
+            <div
+              class="bg-amber-900/40 border-b border-amber-800/60 px-4 py-2.5 flex items-center justify-between gap-2"
+            >
+              <span class="text-xs font-bold text-amber-300"
+                >Fast Exp — Rekursif</span
+              >
+              <span
+                class="font-mono text-[11px] px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/60"
+                >O(log n) | O(log n)</span
+              >
+            </div>
+            <pre
+              class="p-4 text-xs font-mono leading-relaxed overflow-x-auto text-slate-200"
+            ><code>function fastExpRecursive(base, n) {
+    if (n === 0) return 1.0;
+
+    const half = fastExpRecursive(base, Math.floor(n / 2));
+
+    if (n % 2 === 0) {
+        return half * half;
+    } else {
+        return base * half * half;
+    }
+}</code></pre>
+          </div>
+
+          <div
+            class="rounded-xl border border-rose-200 bg-slate-950 text-slate-100 overflow-hidden"
+          >
+            <div
+              class="bg-rose-900/40 border-b border-rose-800/60 px-4 py-2.5 flex items-center justify-between gap-2"
+            >
+              <span class="text-xs font-bold text-rose-300"
+                >Perpangkatan Naif (Baseline)</span
+              >
+              <span
+                class="font-mono text-[11px] px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-700/60"
+                >O(n) | O(1)</span
+              >
+            </div>
+            <pre
+              class="p-4 text-xs font-mono leading-relaxed overflow-x-auto text-slate-200"
+            ><code>function fastExpNaive(base, n) {
+    let result = 1.0;
+
+    for (let i = 0; i &lt; n; i++) {
+        result *= base;
+    }
+    return result;
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 text-xs">
+          <div
+            class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1.5"
+          >
+            <div class="font-bold text-slate-900">
+              Analisis Iteratif — Θ(log n)
+            </div>
+            <p class="text-slate-600 leading-relaxed">
+              Pada setiap iterasi loop
+              <code class="text-slate-800 font-semibold">while</code>, nilai
+              eksponen
+              <code class="text-slate-800 font-semibold">n</code> dibagi dua
+              (<code class="text-slate-800 font-semibold">n = ⌊n/2⌋</code>).
+              Perulangan berhenti setelah
+              <code class="text-slate-800 font-semibold">⌊log₂ n⌋ + 1</code>
+              langkah. Karena tidak memanggil fungsi baru, kompleksitas ruangnya
+              <strong class="text-slate-900">O(1)</strong>.
+            </p>
+          </div>
+          <div
+            class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1.5"
+          >
+            <div class="font-bold text-slate-900">
+              Analisis Rekursif — Θ(log n)
+            </div>
+            <p class="text-slate-600 leading-relaxed">
+              Relasi rekurensi memenuhi
+              <code class="text-slate-800 font-semibold"
+                >T(n) = T(⌊n/2⌋) + c</code
+              >
+              dengan
+              <code class="text-slate-800 font-semibold">T(0) = c₀</code>.
+              Berdasarkan Master Theorem kasus ke-2, diperoleh
+              <strong class="text-slate-900">T(n) ∈ Θ(log n)</strong>, namun
+              membutuhkan ruang <em>call stack</em> sebesar
+              <strong class="text-slate-900">O(log n)</strong>.
+            </p>
+          </div>
+          <div
+            class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1.5"
+          >
+            <div class="font-bold text-slate-900">
+              Posisi Naif vs. Fast Exponentiation
+            </div>
+            <p class="text-slate-600 leading-relaxed">
+              Perpangkatan naif hemat memori (<strong class="text-slate-900"
+                >O(1)</strong
+              >), tetapi kalah di waktu karena melakukan
+              <code class="text-slate-800 font-semibold">n</code> perkalian
+              (<strong class="text-rose-700">Θ(n)</strong>). Untuk
+              <code class="text-slate-800 font-semibold">n</code>
+              besar, Fast Exp lebih cepat; versi iteratif paling praktis karena
+              tetap
+              <strong class="text-slate-900">Θ(log n)</strong> dengan memori
+              <strong class="text-slate-900">O(1)</strong> tanpa
+              <em>call stack</em> rekursi.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-slate-200 bg-white mt-12">
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500"
+      >
+        <div>
+          Sumber Data: Badan Pusat Statistik (BPS) — Rata-rata Laju Pertumbuhan
+          Penduduk menurut Provinsi (2020–2024)
+        </div>
+        <div>
+          Tugas Besar Analisis Kompleksitas Algoritma • Fast Exponentiation
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      // Batas aman maksimum untuk Perpangkatan Naif O(n)
+      const NAIVE_MAX_N = 50000;
+
+      // Dataset 5 Provinsi Indonesia dari BPS (2020–2024)
+      const BPS_DATASET = [
+        { name: "DI Yogyakarta", ratePercent: 0.65, pop: 3759500 },
+        { name: "Sulawesi Utara", ratePercent: 0.8, pop: 2701800 },
+        { name: "Sulawesi Selatan", ratePercent: 1.13, pop: 9463400 },
+        { name: "Sumatera Utara", ratePercent: 1.4, pop: 15588500 },
+        { name: "Papua Tengah", ratePercent: 1.54, pop: 1472900 },
+      ];
+
+      function fastExpIterative(base, n) {
+        let result = 1.0;
+        let currentBase = base;
+        let exp = n;
+
+        while (exp > 0) {
+          if ((exp & 1) === 1) {
+            result *= currentBase;
+          }
+          currentBase *= currentBase;
+          exp = Math.floor(exp / 2);
+        }
+        return result;
+      }
+
+      function fastExpRecursive(base, n) {
+        if (n === 0) return 1.0;
+        const half = fastExpRecursive(base, Math.floor(n / 2));
+        if (n % 2 === 0) {
+          return half * half;
+        } else {
+          return base * half * half;
+        }
+      }
+
+      function fastExpNaive(base, n) {
+        let result = 1.0;
+        for (let i = 0; i < n; i++) {
+          result *= base;
+        }
+        return result;
+      }
+
+      function countLogSteps(n) {
+        if (n <= 0) return 1;
+        return Math.floor(Math.log2(n)) + 1;
+      }
+
+      function findDoublingTime(rateDecimal, expFunction) {
+        const base = 1.0 + rateDecimal;
+        if (base <= 1.0) return { years: Infinity, factor: 1.0 };
+
+        let low = 1;
+        let high = 1;
+        while (expFunction(base, high) < 2.0) {
+          low = high;
+          high *= 2;
+          if (high > 10000000) break;
+        }
+
+        let ans = high;
+        while (low <= high) {
+          const mid = Math.floor((low + high) / 2);
+          const val = expFunction(base, mid);
+          if (val >= 2.0) {
+            ans = mid;
+            high = mid - 1;
+          } else {
+            low = mid + 1;
+          }
+        }
+
+        return {
+          years: ans,
+          factor: expFunction(base, ans),
+        };
+      }
+
+      function formatGrowthFactor(base, n, rawValue) {
+        if (Number.isFinite(rawValue)) {
+          if (rawValue >= 1e9) {
+            return rawValue.toExponential(4);
+          }
+          return rawValue.toFixed(6);
+        }
+        const log10Val = n * Math.log10(base);
+        const exponent = Math.floor(log10Val);
+        const mantissa = Math.pow(10, log10Val - exponent);
+        return `${mantissa.toFixed(4)}e+${exponent}`;
+      }
+
+      let runtimeChart = null;
+      let isLogScale = false;
+      let latestBenchmarkRows = [];
+
+      // Plugin latar belakang putih solid agar ekspor PNG HD tampak rapi di dokumen laporan
+      const lightCanvasBackgroundPlugin = {
+        id: "lightCanvasBackground",
+        beforeDraw: (chart) => {
+          const { ctx, width, height } = chart;
+          ctx.save();
+          ctx.globalCompositeOperation = "destination-over";
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, width, height);
+          ctx.restore();
+        },
+      };
+
+      function initChart() {
+        const canvas = document.getElementById("runtimeChart");
+        if (!canvas || typeof Chart === "undefined") return;
+        const ctx = canvas.getContext("2d");
+
+        runtimeChart = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: [],
+            datasets: [],
+          },
+          plugins: [lightCanvasBackgroundPlugin],
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
+            interaction: {
+              mode: "index",
+              intersect: false,
+            },
+            plugins: {
+              legend: {
+                position: "top",
+                labels: {
+                  color: "#334155",
+                  usePointStyle: true,
+                  padding: 16,
+                  font: { family: "Inter", size: 12, weight: "600" },
+                },
+              },
+              tooltip: {
+                backgroundColor: "rgba(15, 23, 42, 0.95)",
+                titleColor: "#f8fafc",
+                bodyColor: "#e2e8f0",
+                titleFont: { family: "JetBrains Mono", size: 12 },
+                bodyFont: { family: "JetBrains Mono", size: 12 },
+                padding: 10,
+                callbacks: {
+                  title: (items) =>
+                    `Input Size n = ${Number(items[0].label).toLocaleString("id-ID")}`,
+                  label: (context) => {
+                    if (
+                      context.parsed.y === null ||
+                      context.parsed.y === undefined
+                    ) {
+                      return `${context.dataset.label}: Dibatasi (n > 50.000)`;
+                    }
+                    return `${context.dataset.label}: ${context.parsed.y.toFixed(4)} ms`;
+                  },
+                },
+              },
+            },
+            scales: {
+              x: {
+                title: {
+                  display: true,
+                  text: "Ukuran Masukan / Input Size (n tahun)",
+                  font: { family: "Inter", size: 12, weight: "600" },
+                  color: "#475569",
+                },
+                ticks: {
+                  color: "#475569",
+                  font: { family: "JetBrains Mono", size: 11 },
+                },
+                grid: { color: "#f1f5f9" },
+              },
+              y: {
+                type: "linear",
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: "Waktu Eksekusi Batch (milidetik)",
+                  font: { family: "Inter", size: 12, weight: "600" },
+                  color: "#475569",
+                },
+                ticks: {
+                  color: "#475569",
+                  font: { family: "JetBrains Mono", size: 11 },
+                },
+                grid: { color: "#f1f5f9" },
+              },
+            },
+          },
+        });
+      }
+
+      function showAlert(message, type = "error") {
+        const box = document.getElementById("alertBox");
+        box.textContent = message;
+        box.classList.remove(
+          "hidden",
+          "bg-rose-50",
+          "text-rose-700",
+          "border-rose-200",
+          "bg-emerald-50",
+          "text-emerald-700",
+          "border-emerald-200",
+        );
+        if (type === "error") {
+          box.classList.add("bg-rose-50", "text-rose-700", "border-rose-200");
+        } else {
+          box.classList.add(
+            "bg-emerald-50",
+            "text-emerald-700",
+            "border-emerald-200",
+          );
+        }
+      }
+
+      function hideAlert() {
+        document.getElementById("alertBox").classList.add("hidden");
+      }
+
+      function renderBpsSummaryTable(activeRate) {
+        const tbody = document.getElementById("bpsSummaryBody");
+        tbody.innerHTML = "";
+
+        BPS_DATASET.forEach((item) => {
+          const r = item.ratePercent / 100;
+          const base = 1 + r;
+          const dt = findDoublingTime(r, fastExpIterative);
+          const isSelected = Math.abs(item.ratePercent - activeRate) < 0.0001;
+
+          const tr = document.createElement("tr");
+          tr.className = `cursor-pointer transition ${
+            isSelected
+              ? "bg-indigo-50/90 font-semibold text-indigo-950"
+              : "hover:bg-slate-50 text-slate-700"
+          }`;
+          tr.innerHTML = `
+                    <td class="py-2.5 px-3">${item.name}</td>
+                    <td class="py-2.5 px-3 font-mono">${item.ratePercent.toFixed(2)}%</td>
+                    <td class="py-2.5 px-3 font-mono">${base.toFixed(4)}</td>
+                    <td class="py-2.5 px-3 font-bold text-indigo-600">${dt.years} tahun</td>
+                    <td class="py-2.5 px-3 font-mono">${dt.factor.toFixed(4)}×</td>
+                `;
+          tr.addEventListener("click", () => {
+            const select = document.getElementById("provinceSelect");
+            select.value = item.ratePercent.toFixed(2);
+            document.getElementById("growthRateInput").value =
+              item.ratePercent.toFixed(2);
+            document.getElementById("initialPopInput").value = item.pop;
+            runFullAnalysis();
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      function parseInputSizes(rawString) {
+        const parts = rawString
+          .split(",")
+          .map((s) => s.trim())
+          .filter((s) => s.length > 0)
+          .map(Number);
+
+        if (
+          parts.length === 0 ||
+          parts.some((n) => !Number.isInteger(n) || n < 1)
+        ) {
+          return null;
+        }
+        return [...new Set(parts)].sort((a, b) => a - b);
+      }
+
+      function runFullAnalysis() {
+        try {
+          hideAlert();
+
+          const ratePercent = parseFloat(
+            document.getElementById("growthRateInput").value,
+          );
+          const initialPop =
+            parseFloat(document.getElementById("initialPopInput").value) || 0;
+          const algoMode = document.querySelector(
+            'input[name="algoMode"]:checked',
+          ).value;
+          const includeNaive =
+            document.getElementById("includeNaiveCheck").checked;
+          const batchLoops = parseInt(
+            document.getElementById("iterationsSelect").value,
+            10,
+          );
+          const inputSizes = parseInputSizes(
+            document.getElementById("inputSizesField").value,
+          );
+
+          if (isNaN(ratePercent) || ratePercent <= 0) {
+            showAlert(
+              "Laju pertumbuhan penduduk (r) harus lebih besar dari 0%.",
+            );
+            return;
+          }
+          if (!inputSizes) {
+            showAlert(
+              "Daftar input size (n) harus berupa bilangan bulat positif (≥ 1) yang dipisahkan koma.",
+            );
+            return;
+          }
+
+          const rateDecimal = ratePercent / 100.0;
+          const base = 1.0 + rateDecimal;
+
+          const selectEl = document.getElementById("provinceSelect");
+          const selectedOption = selectEl.options[selectEl.selectedIndex];
+          const regionName =
+            selectEl.value !== "custom" &&
+            Math.abs(parseFloat(selectEl.value) - ratePercent) < 0.0001
+              ? selectedOption.getAttribute("data-name")
+              : "Wilayah Custom";
+          document.getElementById("selectedRegionBadge").textContent =
+            `${regionName} (${ratePercent.toFixed(2)}%)`;
+
+          // Pengukuran waktu pencarian Doubling Time (Iteratif vs Rekursif)
+          const searchRepeats = Math.min(batchLoops, 10000);
+
+          const t0IterSearch = performance.now();
+          let dtIterResult = null;
+          for (let i = 0; i < searchRepeats; i++) {
+            dtIterResult = findDoublingTime(rateDecimal, fastExpIterative);
+          }
+          const iterSearchMs = performance.now() - t0IterSearch;
+
+          const t0RecSearch = performance.now();
+          let dtRecResult = null;
+          for (let i = 0; i < searchRepeats; i++) {
+            dtRecResult = findDoublingTime(rateDecimal, fastExpRecursive);
+          }
+          const recSearchMs = performance.now() - t0RecSearch;
+
+          document.getElementById("metricDoublingYears").textContent =
+            `${dtIterResult.years.toLocaleString("id-ID")} Tahun`;
+          document.getElementById("metricGrowthFactor").textContent =
+            `(1+r)^${dtIterResult.years} = ${dtIterResult.factor.toFixed(4)}`;
+
+          if (initialPop > 0) {
+            const doubledPop = Math.round(initialPop * dtIterResult.factor);
+            document.getElementById("metricDoubledPop").textContent =
+              doubledPop.toLocaleString("id-ID");
+            document.getElementById("metricInitialPopLabel").textContent =
+              `Awal: ${Math.round(initialPop).toLocaleString("id-ID")} jiwa`;
+          } else {
+            document.getElementById("metricDoubledPop").textContent =
+              "2,00 × P₀";
+            document.getElementById("metricInitialPopLabel").textContent =
+              "Populasi awal tidak diisi";
+          }
+
+          document.getElementById("metricIterSearchTime").textContent =
+            `${iterSearchMs.toFixed(3)} ms`;
+          document.getElementById("metricRecSearchTime").textContent =
+            `${recSearchMs.toFixed(3)} ms`;
+
+          // Warm-up JIT sebelum pengukuran utama agar hasil timer stabil
+          for (let w = 0; w < 1000; w++) {
+            fastExpIterative(base, 100);
+            fastExpRecursive(base, 100);
+          }
+
+          const naiveHeader = document.getElementById("naiveColHeader");
+          if (includeNaive) {
+            naiveHeader.classList.remove("hidden");
+          } else {
+            naiveHeader.classList.add("hidden");
+          }
+
+          const tbody = document.getElementById("benchmarkTableBody");
+          tbody.innerHTML = "";
+          latestBenchmarkRows = [];
+
+          let totalIterTime = 0;
+          let totalRecTime = 0;
+
+          inputSizes.forEach((n) => {
+            let iterTime = null;
+            let recTime = null;
+            let naiveTime = null;
+            let sampleFactor = 1.0;
+
+            if (algoMode === "iterative" || algoMode === "both") {
+              const start = performance.now();
+              let sink = 0;
+              for (let k = 0; k < batchLoops; k++) {
+                sink = fastExpIterative(base, n);
+              }
+              iterTime = performance.now() - start;
+              sampleFactor = sink;
+              totalIterTime += iterTime;
+            }
+
+            if (algoMode === "recursive" || algoMode === "both") {
+              const start = performance.now();
+              let sink = 0;
+              for (let k = 0; k < batchLoops; k++) {
+                sink = fastExpRecursive(base, n);
+              }
+              recTime = performance.now() - start;
+              if (algoMode === "recursive") sampleFactor = sink;
+              totalRecTime += recTime;
+            }
+
+            if (includeNaive && n <= NAIVE_MAX_N) {
+              const start = performance.now();
+              for (let k = 0; k < batchLoops; k++) {
+                fastExpNaive(base, n);
+              }
+              naiveTime = performance.now() - start;
+            }
+
+            const logSteps = countLogSteps(n);
+            const formattedFactor = formatGrowthFactor(base, n, sampleFactor);
+            const ratioText =
+              iterTime !== null && recTime !== null && iterTime > 0
+                ? `${(recTime / iterTime).toFixed(2)}×`
+                : "—";
+
+            latestBenchmarkRows.push({
+              n,
+              logSteps,
+              formattedFactor,
+              iterTime,
+              recTime,
+              naiveTime,
+              ratioText,
+            });
+
+            const tr = document.createElement("tr");
+            tr.className = "hover:bg-slate-50 transition";
+            tr.innerHTML = `
+                        <td class="py-2.5 px-4 font-bold text-slate-900">${n.toLocaleString("id-ID")}</td>
+                        <td class="py-2.5 px-4 text-slate-600">${logSteps} langkah</td>
+                        <td class="py-2.5 px-4 text-slate-600">${formattedFactor}</td>
+                        <td class="py-2.5 px-4 font-semibold text-emerald-700 bg-emerald-50/40">
+                            ${iterTime !== null ? iterTime.toFixed(4) : "—"}
+                        </td>
+                        <td class="py-2.5 px-4 font-semibold text-amber-700 bg-amber-50/40">
+                            ${recTime !== null ? recTime.toFixed(4) : "—"}
+                        </td>
+                        <td class="py-2.5 px-4 font-semibold text-rose-700 bg-rose-50/40 ${includeNaive ? "" : "hidden"}">
+                            ${naiveTime !== null ? naiveTime.toFixed(4) : includeNaive ? "Dibatasi (>50k)" : "—"}
+                        </td>
+                        <td class="py-2.5 px-4 text-slate-700">${ratioText}</td>
+                    `;
+            tbody.appendChild(tr);
+          });
+
+          updateChart(latestBenchmarkRows, algoMode, includeNaive);
+          renderBpsSummaryTable(ratePercent);
+          updateAnalysisBox(
+            algoMode,
+            totalIterTime,
+            totalRecTime,
+            includeNaive,
+            batchLoops,
+            inputSizes,
+          );
+        } catch (err) {
+          showAlert(
+            `Terjadi kesalahan saat menjalankan analisis: ${err.message}`,
+          );
+        }
+      }
+
+      function updateChart(rows, algoMode, includeNaive) {
+        if (!runtimeChart) return;
+
+        const labels = rows.map((r) => r.n.toString());
+        const datasets = [];
+
+        if (algoMode === "iterative" || algoMode === "both") {
+          datasets.push({
+            label: "Fast Exp Iteratif — O(log n)",
+            data: rows.map((r) => r.iterTime),
+            borderColor: "#059669",
+            backgroundColor: "rgba(5, 150, 105, 0.14)",
+            borderWidth: 2.5,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            tension: 0.25,
+          });
+        }
+
+        if (algoMode === "recursive" || algoMode === "both") {
+          datasets.push({
+            label: "Fast Exp Rekursif — O(log n)",
+            data: rows.map((r) => r.recTime),
+            borderColor: "#d97706",
+            backgroundColor: "rgba(217, 119, 6, 0.14)",
+            borderWidth: 2.5,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            tension: 0.25,
+          });
+        }
+
+        if (includeNaive) {
+          datasets.push({
+            label: "Perpangkatan Naif — O(n)",
+            data: rows.map((r) => r.naiveTime),
+            borderColor: "#e11d48",
+            backgroundColor: "rgba(225, 29, 72, 0.12)",
+            borderWidth: 2,
+            borderDash: [5, 5],
+            pointRadius: 4,
+            tension: 0.2,
+          });
+        }
+
+        runtimeChart.data.labels = labels;
+        runtimeChart.data.datasets = datasets;
+        runtimeChart.update();
+      }
+
+      function updateAnalysisBox(
+        algoMode,
+        totalIterTime,
+        totalRecTime,
+        includeNaive,
+        batchLoops,
+        inputSizes,
+      ) {
+        const box = document.getElementById("analysisInsightBox");
+        const minN = inputSizes[0].toLocaleString("id-ID");
+        const maxN = inputSizes[inputSizes.length - 1].toLocaleString("id-ID");
+        const naiveNote = includeNaive
+          ? " <em>(Tip: Klik tombol <strong>Skala Sumbu Y: Logaritmik</strong> di atas grafik saat pembanding Naif O(n) aktif agar kurva O(log n) dan O(n) terlihat proporsional).</em>"
+          : "";
+
+        if (algoMode === "both" && totalIterTime > 0) {
+          const speedup = (totalRecTime / totalIterTime).toFixed(2);
+          const faster =
+            totalIterTime <= totalRecTime ? "Iteratif" : "Rekursif";
+          box.innerHTML = `
+                    <strong>Insight Pengujian (${batchLoops.toLocaleString("id-ID")}× eksekusi/titik, n = ${minN} s/d ${maxN}):</strong>
+                    Kedua kurva membentuk pola pertumbuhan <strong>logaritmik O(log n)</strong> yang sangat landai meskipun ukuran masukan n meningkat drastis hingga ${maxN}.
+                    Secara keseluruhan, pendekatan <strong>${faster}</strong> tercatat lebih efisien dengan total waktu <strong>${Math.min(totalIterTime, totalRecTime).toFixed(3)} ms</strong> dibandingkan <strong>${Math.max(totalIterTime, totalRecTime).toFixed(3)} ms</strong> (selisih faktor ~<strong>${speedup}×</strong>) karena bebas dari <em>overhead</em> pemanggilan <em>call stack</em> berulang.${naiveNote}
+                `;
+        } else {
+          box.innerHTML = `
+                    <strong>Insight Pengujian (${batchLoops.toLocaleString("id-ID")}× eksekusi/titik, n = ${minN} s/d ${maxN}):</strong>
+                    Grafik menunjukkan bahwa peningkatan ukuran masukan <code>n</code> dari ${minN} menjadi ${maxN} hanya menambah jumlah langkah komputasi dari <code>${countLogSteps(inputSizes[0])}</code> menjadi <code>${countLogSteps(inputSizes[inputSizes.length - 1])}</code> operasi perkalian sesuai kelas kompleksitas <strong>Θ(log<sub>2</sub> n)</strong>.${naiveNote}
+                `;
+        }
+      }
+
+      function exportResultsToCsv() {
+        if (latestBenchmarkRows.length === 0) return;
+        const headers = [
+          "Input_Size_n",
+          "Langkah_Log2_n",
+          "Faktor_Pertumbuhan",
+          "Iteratif_ms",
+          "Rekursif_ms",
+          "Naif_ms",
+          "Rasio_Rekursif_Iteratif",
+        ];
+        const lines = [headers.join(",")];
+
+        latestBenchmarkRows.forEach((r) => {
+          lines.push(
+            [
+              r.n,
+              r.logSteps,
+              `"${r.formattedFactor}"`,
+              r.iterTime !== null ? r.iterTime.toFixed(6) : "",
+              r.recTime !== null ? r.recTime.toFixed(6) : "",
+              r.naiveTime !== null ? r.naiveTime.toFixed(6) : "",
+              `"${r.ratioText}"`,
+            ].join(","),
+          );
+        });
+
+        const blob = new Blob([lines.join("\n")], {
+          type: "text/csv;charset=utf-8;",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "hasil_benchmark_fast_exponentiation_bps.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function exportChartToPng() {
+        if (!runtimeChart) return;
+        const url = runtimeChart.toBase64Image("image/png", 1.0);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `grafik_running_time_fast_exp_${isLogScale ? "log" : "linear"}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      // Event listener saat halaman selesai dimuat
+      document.addEventListener("DOMContentLoaded", () => {
+        initChart();
+
+        document
+          .getElementById("provinceSelect")
+          .addEventListener("change", (e) => {
+            const val = e.target.value;
+            const opt = e.target.options[e.target.selectedIndex];
+            if (val !== "custom") {
+              document.getElementById("growthRateInput").value = val;
+              document.getElementById("initialPopInput").value =
+                opt.getAttribute("data-pop");
+              runFullAnalysis();
+            } else {
+              document.getElementById("growthRateInput").focus();
+            }
+          });
+
+        document
+          .getElementById("presetSizesSelect")
+          .addEventListener("change", (e) => {
+            document.getElementById("inputSizesField").value = e.target.value;
+            runFullAnalysis();
+          });
+
+        document
+          .getElementById("includeNaiveCheck")
+          .addEventListener("change", runFullAnalysis);
+        document
+          .getElementById("iterationsSelect")
+          .addEventListener("change", runFullAnalysis);
+        document.querySelectorAll('input[name="algoMode"]').forEach((radio) => {
+          radio.addEventListener("change", runFullAnalysis);
+        });
+
+        document
+          .getElementById("runBenchmarkBtn")
+          .addEventListener("click", runFullAnalysis);
+
+        document
+          .getElementById("toggleScaleBtn")
+          .addEventListener("click", (e) => {
+            if (!runtimeChart) return;
+            isLogScale = !isLogScale;
+            runtimeChart.options.scales.y.type = isLogScale
+              ? "logarithmic"
+              : "linear";
+            runtimeChart.options.scales.y.beginAtZero = !isLogScale;
+            e.target.textContent = `Skala Sumbu Y: ${isLogScale ? "Logaritmik" : "Linear"}`;
+            runtimeChart.update();
+          });
+
+        document
+          .getElementById("exportCsvBtn")
+          .addEventListener("click", exportResultsToCsv);
+        document
+          .getElementById("exportPngBtn")
+          .addEventListener("click", exportChartToPng);
+
+        runFullAnalysis();
+      });
+    </script>
+  </body>
+</html>
